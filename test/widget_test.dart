@@ -53,26 +53,36 @@ String listTitle(WidgetTester tester) =>
     tester.widget<Text>(find.byKey(const ValueKey('list-title'))).data!;
 
 void main() {
-  testWidgets('first time: says what to do, then shows examples',
-      (tester) async {
+  testWidgets('first time: only the steps, no fake numbers', (tester) async {
     await start(tester, FakeStore());
     expect(find.text('Start here'), findsOneWidget);
-    expect(find.textContaining('example accounts'), findsOneWidget);
-    expect(listTitle(tester), "Don't follow you back");
-    expect(find.text('41'), findsOneWidget);
+    expect(find.text('41'), findsNothing);
+    expect(find.text('Add Instagram file'), findsOneWidget);
   });
 
-  testWidgets('searching your name in the examples explains why',
+  testWidgets('the example is clearly marked and can be closed',
       (tester) async {
     await start(tester, FakeStore());
+    await tester.tap(find.text('See an example first'));
+    await tester.pumpAndSettle();
+    expect(find.text('Example: not real accounts'), findsOneWidget);
+    expect(find.text('41'), findsOneWidget);
+    expect(listTitle(tester), "Don't follow you back");
+
     await tester.enterText(find.byType(EditableText), '@yared__te');
     await tester.pumpAndSettle();
     expect(find.textContaining('your name is not here'), findsOneWidget);
+
+    await tester.tap(find.text('Close'));
+    await tester.pumpAndSettle();
+    expect(find.text('Start here'), findsOneWidget);
+    expect(find.text('41'), findsNothing);
   });
 
-  testWidgets('real file: no start card', (tester) async {
+  testWidgets('real file: no start screen, no example bar', (tester) async {
     await start(tester, FakeStore(twoFiles()));
     expect(find.text('Start here'), findsNothing);
+    expect(find.text('Example: not real accounts'), findsNothing);
   });
 
   testWidgets('shows who unfollowed you', (tester) async {

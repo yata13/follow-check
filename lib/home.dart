@@ -22,10 +22,14 @@ class HomePage extends StatefulWidget {
 
 class _HomePageState extends State<HomePage> {
   final _search = TextEditingController();
+  final _scroll = ScrollController();
 
   late AppData _data;
   late Result _result;
   bool _example = true;
+
+  /// Before the first real file, the fake accounts show only when asked.
+  bool _showExample = false;
   bool _busy = false;
   String _message = '';
   bool _messageIsError = false;
@@ -45,6 +49,7 @@ class _HomePageState extends State<HomePage> {
   @override
   void dispose() {
     _search.dispose();
+    _scroll.dispose();
     super.dispose();
   }
 
@@ -53,6 +58,7 @@ class _HomePageState extends State<HomePage> {
   void _useExample() {
     _data = AppData(snaps: exampleSnaps(DateTime.now()), account: 'Example');
     _example = true;
+    _showExample = false;
     _say('These are example accounts. Add your own file to see your real '
         'list.');
     _calculate();
@@ -121,17 +127,33 @@ class _HomePageState extends State<HomePage> {
         text += ' But the phone could not save it. Keep the ZIP file.';
       }
       _say(text);
+      _toTop();
     } on ReadError catch (e) {
       _say(e.message, error: true);
+      _toTop();
     } catch (_) {
       _say(
         'I could not open this file. It may be too big. In Instagram, export '
         'only "Followers and following".',
         error: true,
       );
+      _toTop();
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  /// The result message is at the top, so go there to show it.
+  void _toTop() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_scroll.hasClients) {
+        _scroll.animateTo(
+          0,
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.easeOut,
+        );
+      }
+    });
   }
 
   String _describe(Snap added) {
@@ -341,6 +363,7 @@ class _HomePageState extends State<HomePage> {
               onPressed: _busy ? null : _askDelete,
             ),
         ],
+        bottom: _example && _showExample ? _exampleBar() : null,
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _busy ? null : _addFile,
@@ -358,7 +381,10 @@ class _HomePageState extends State<HomePage> {
             : const Icon(Icons.add),
         label: Text(_busy ? 'Reading…' : 'Add Instagram file'),
       ),
-      body: CustomScrollView(
+      body: _example && !_showExample
+          ? _startScreen(colors)
+          : CustomScrollView(
+        controller: _scroll,
         slivers: [
           SliverToBoxAdapter(child: _top(colors)),
           SliverToBoxAdapter(child: _listHeader(colors, people, kept)),
@@ -402,6 +428,81 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
+  /// First screen, before any real file: only the steps, no fake numbers.
+  Widget _startScreen(ColorScheme colors) => ListView(
+        controller: _scroll,
+        padding: EdgeInsets.only(
+          bottom: 100 + MediaQuery.paddingOf(context).bottom,
+        ),
+        children: [
+          if (_messageIsError) _messageBox(colors),
+          _startCard(),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: OutlinedButton(
+              onPressed: () => setState(() => _showExample = true),
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size(0, 48),
+              ),
+              child: const Text('See an example first'),
+            ),
+          ),
+        ],
+      );
+
+  PreferredSizeWidget _exampleBar() => PreferredSize(
+        preferredSize: const Size.fromHeight(52),
+        child: Material(
+          color: groupColor[Group.notBack],
+          child: SizedBox(
+            height: 52,
+            child: Row(
+              children: [
+                const SizedBox(width: 16),
+                const Expanded(
+                  child: Text(
+                    'Example: not real accounts',
+                    style: TextStyle(
+                      color: onColor,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                TextButton(
+                  onPressed: () => setState(() {
+                    _showExample = false;
+                    _search.clear();
+                  }),
+                  style: TextButton.styleFrom(foregroundColor: onColor),
+                  child: const Text('Close'),
+                ),
+                const SizedBox(width: 8),
+              ],
+            ),
+          ),
+        ),
+      );
+
+  Widget _messageBox(ColorScheme colors) => Container(
+        width: double.infinity,
+        margin: const EdgeInsets.fromLTRB(16, 4, 16, 14),
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: _messageIsError
+              ? groupColor[Group.lost]
+              : colors.surfaceContainerHighest,
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Text(
+          _message,
+          style: TextStyle(
+            fontSize: 15,
+            color: _messageIsError ? onColor : colors.onSurface,
+          ),
+        ),
+      );
+
   Widget _top(ColorScheme colors) {
     final accounts = {for (final s in _data.snaps) s.account}.toList();
     final older = snapsOf(_data.snaps, _data.account!).skip(1).toList();
@@ -411,26 +512,7 @@ class _HomePageState extends State<HomePage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (_example) _startCard(),
-        if (!_example || _messageIsError)
-          Container(
-          width: double.infinity,
-          margin: const EdgeInsets.fromLTRB(16, 4, 16, 14),
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: _messageIsError
-                ? groupColor[Group.lost]
-                : colors.surfaceContainerHighest,
-            borderRadius: BorderRadius.circular(10),
-          ),
-          child: Text(
-            _message,
-            style: TextStyle(
-              fontSize: 15,
-              color: _messageIsError ? onColor : colors.onSurface,
-            ),
-          ),
-        ),
+        if (!_example || _messageIsError) _messageBox(colors),
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
           child: Row(
@@ -557,15 +639,6 @@ class _HomePageState extends State<HomePage> {
               minimumSize: const Size(0, 48),
             ),
             child: const Text('Show me how'),
-          ),
-          const SizedBox(height: 14),
-          const Text(
-            'Below: example accounts, not real ones.',
-            style: TextStyle(
-              fontSize: 14,
-              color: onColor,
-              fontWeight: FontWeight.w700,
-            ),
           ),
         ],
       ),
