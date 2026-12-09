@@ -53,11 +53,26 @@ String listTitle(WidgetTester tester) =>
     tester.widget<Text>(find.byKey(const ValueKey('list-title'))).data!;
 
 void main() {
-  testWidgets('first time: shows example accounts', (tester) async {
+  testWidgets('first time: says what to do, then shows examples',
+      (tester) async {
     await start(tester, FakeStore());
+    expect(find.text('Start here'), findsOneWidget);
     expect(find.textContaining('example accounts'), findsOneWidget);
     expect(listTitle(tester), "Don't follow you back");
     expect(find.text('41'), findsOneWidget);
+  });
+
+  testWidgets('searching your name in the examples explains why',
+      (tester) async {
+    await start(tester, FakeStore());
+    await tester.enterText(find.byType(EditableText), '@yared__te');
+    await tester.pumpAndSettle();
+    expect(find.textContaining('your name is not here'), findsOneWidget);
+  });
+
+  testWidgets('real file: no start card', (tester) async {
+    await start(tester, FakeStore(twoFiles()));
+    expect(find.text('Start here'), findsNothing);
   });
 
   testWidgets('shows who unfollowed you', (tester) async {
@@ -82,7 +97,7 @@ void main() {
 
   testWidgets('help page opens', (tester) async {
     await start(tester, FakeStore());
-    await tester.tap(find.byTooltip('How to get the file'));
+    await tester.tap(find.text('Show me how'));
     await tester.pumpAndSettle();
     expect(find.text('Set All time and JSON'), findsOneWidget);
   });

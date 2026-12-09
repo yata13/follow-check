@@ -378,6 +378,13 @@ class HowPage extends StatelessWidget {
             'How to get your file from Instagram',
             style: titleFont.copyWith(fontSize: 30, color: onColor),
           ),
+          const SizedBox(height: 12),
+          const Text(
+            'Why not just search my name? Instagram does not let apps read '
+            'follow lists by name. Apps that ask for your password can get '
+            'your account blocked. This way is safe.',
+            style: TextStyle(fontSize: 16, color: onColor, height: 1.35),
+          ),
           const SizedBox(height: 20),
           for (final (i, step) in _steps.indexed)
             Container(

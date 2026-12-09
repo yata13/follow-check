@@ -196,6 +196,11 @@ class _HomePageState extends State<HomePage> {
     if (mounted) _toast('Copied ${formatCount(people.length)} names.');
   }
 
+  void _openHow() => Navigator.push(
+        context,
+        MaterialPageRoute<void>(builder: (_) => const HowPage()),
+      );
+
   void _toast(String text) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
@@ -287,6 +292,10 @@ class _HomePageState extends State<HomePage> {
       };
 
   String _emptyText(int kept) {
+    if (_example && _search.text.trim().isNotEmpty) {
+      return 'These are example accounts, so your name is not here. Add your '
+          'Instagram file first.';
+    }
     if (!_result.knows(_group)) {
       return 'I need two files to see this. Add one now, then a new one after '
           'some days.';
@@ -323,10 +332,7 @@ class _HomePageState extends State<HomePage> {
           IconButton(
             tooltip: 'How to get the file',
             icon: const Icon(Icons.help_outline),
-            onPressed: () => Navigator.push(
-              context,
-              MaterialPageRoute<void>(builder: (_) => const HowPage()),
-            ),
+            onPressed: _openHow,
           ),
           if (!_example)
             IconButton(
@@ -405,7 +411,9 @@ class _HomePageState extends State<HomePage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Container(
+        if (_example) _startCard(),
+        if (!_example || _messageIsError)
+          Container(
           width: double.infinity,
           margin: const EdgeInsets.fromLTRB(16, 4, 16, 14),
           padding: const EdgeInsets.all(14),
@@ -509,6 +517,61 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
+  /// Shown until the person adds a real file.
+  Widget _startCard() {
+    const text = TextStyle(fontSize: 16, color: onColor, height: 1.35);
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.fromLTRB(16, 4, 16, 14),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: groupColor[Group.notBack],
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Start here',
+            style: titleFont.copyWith(fontSize: 28, color: onColor),
+          ),
+          const SizedBox(height: 8),
+          const Text(
+            "You can't search your name. Instagram does not let apps read "
+            'follow lists by name. Do this:',
+            style: text,
+          ),
+          const SizedBox(height: 8),
+          const Text(
+            '1. Ask Instagram for your followers file.\n'
+            '2. Download the ZIP. This can take some hours.\n'
+            '3. Tap Add Instagram file.',
+            style: text,
+          ),
+          const SizedBox(height: 12),
+          FilledButton(
+            onPressed: _openHow,
+            style: FilledButton.styleFrom(
+              backgroundColor: onColor,
+              foregroundColor: Colors.white,
+              minimumSize: const Size(0, 48),
+            ),
+            child: const Text('Show me how'),
+          ),
+          const SizedBox(height: 14),
+          const Text(
+            'Below: example accounts, not real ones.',
+            style: TextStyle(
+              fontSize: 14,
+              color: onColor,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _listHeader(ColorScheme colors, List<Person> people, int kept) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 24, 16, 4),
@@ -543,7 +606,7 @@ class _HomePageState extends State<HomePage> {
             autocorrect: false,
             textInputAction: TextInputAction.search,
             decoration: const InputDecoration(
-              hintText: 'Search a name',
+              hintText: 'Search in this list',
               prefixIcon: Icon(Icons.search),
               border: OutlineInputBorder(),
               isDense: true,
