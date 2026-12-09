@@ -17,13 +17,15 @@ flutter build apk --release
 
 The first command adds the missing Android files. It does not change the code.
 
-Your APK is here: `build/app/outputs/flutter-apk/app-release.apk`
+Your APK is in `build/app/outputs/flutter-apk/`
 
 ## Or let GitHub build it
 
-1. Push this folder to a GitHub repo.
-2. Open the **Actions** tab and wait for "Build APK".
-3. Open the run and download **follow-check-apk**.
+Every push to `main` builds the app. After about 10 minutes, download it here:
+https://github.com/yata13/follow-check/releases/tag/test-build
+
+- Most phones: `follow-check.apk`
+- Very old phones: `follow-check-old-phones.apk`
 
 ## The files
 
