@@ -1,0 +1,16 @@
+# Made by Flutter on each build
+.dart_tool/
+build/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+.pub-cache/
+.pub/
+*.iml
+.idea/
+.metadata
+android/.gradle/
+android/local.properties
+android/key.properties
+*.jks
+*.keystore

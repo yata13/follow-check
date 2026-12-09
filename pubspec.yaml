@@ -1,0 +1,28 @@
+name: follow_check
+description: See who does not follow you back on Instagram, from the file Instagram gives you.
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.5.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  archive: ^4.6.0
+  file_selector: ^1.0.3
+  path_provider: ^2.1.4
+  url_launcher: ^6.3.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: '>=4.0.0 <8.0.0'
+
+flutter:
+  uses-material-design: true
+  fonts:
+    - family: Gabarito
+      fonts:
+        - asset: assets/fonts/Gabarito-ExtraBold.ttf
+          weight: 800
